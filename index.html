@@ -351,11 +351,7 @@ const PERSON={
 /* 클릭 소리 — 메인 링크(법칙마다 음높이 다름) · START · NEXT/이전 · 닫기/뒤로 */
 document.addEventListener('click',e=>{ const el=e.target.closest('a,button'); if(!el) return; try{ Snd.init(); }catch(_){}
   const h=el.getAttribute('href')||'';
-  if(el.classList.contains('istart') && !el.classList.contains('inext')) Snd.uiStart();
-  else if(el.classList.contains('inext')||el.classList.contains('iback')) Snd.uiTick();
-  else if(el.classList.contains('iclose')||el.classList.contains('back')||h==='#main') Snd.glass(1180,.06,true);
-  else if(h==='#sleep') Snd.glass(988); else if(h==='#luck') Snd.glass(1175); else if(h==='#attention') Snd.glass(1397);
-  else Snd.glass(1175,.05);
+  Snd.beep();   // 모든 클릭: 짧은 '띡'
 },true);
 /* ---------- routing ---------- */
 // 큰 값(시각 · 판 수 · 관심사)을 그래픽 뒤 배경에 크게, 투명하게
@@ -543,6 +539,7 @@ const Snd=(function(){
     [o1,o2,o3,o4,lfo].forEach(o=>o.start());
     return {g,lp,o1,o2,hi,lfo,lg};
   }
+  let gz=null;
   const bell=(f,vol,dur)=>{ tone(f,dur||1.6,vol||.12,'sine'); tone(f*2.01,(dur||1.6)*.5,(vol||.12)*.35,'sine'); tone(f*3.02,(dur||1.6)*.25,(vol||.12)*.12,'sine'); };
   return {
     tick(k){ click(k%2?1900:2600,.9); tone(k%2?900:1200,.05,.12,'triangle'); },                         // 째깍 — 눈 뜨고 버티는 1초마다
@@ -563,7 +560,16 @@ const Snd=(function(){
       un.lfo.frequency.setTargetAtTime(3+x*7,t0,.3); un.lg.gain.setTargetAtTime(.022*x*x,t0,.3); },
     // 유리 '팅' — 비커·유리관을 손톱으로 치는 소리 (기본음 + 비정수배 배음, 짧은 감쇠)
     glass(f,vol,down){ const v=vol||.07; tone(f,.9,v,'sine',down?f*.94:null); tone(f*2.76,.45,v*.45,'sine',down?f*2.6:null); tone(f*5.4,.18,v*.18,'sine'); click(f*3,.03); },
-    uiTick(){ tone(1900,.09,.035,'sine'); click(4200,.025); },                                   // NEXT · 이전
+    uiTick(){ tone(1900,.09,.035,'sine'); click(4200,.025); },
+    beep(){ tone(2350,.055,.06,'square'); },                                                     // 클릭 — 짧은 '띡'
+    // 시선 소리 — 왼쪽을 보면 왼쪽에서만, 오른쪽은 오른쪽, 가운데는 양쪽 (p: -1 · 0 · 1, null = 끔)
+    gazePan(p){ if(!ac) return; if(!gz){ if(p==null) return;
+        gz={g:ac.createGain(),pan:ac.createStereoPanner(),o1:ac.createOscillator(),o2:ac.createOscillator(),lfo:ac.createOscillator(),lg:ac.createGain()};
+        gz.o1.type='sine'; gz.o1.frequency.value=523.25; gz.o2.type='sine'; gz.o2.frequency.value=784;
+        gz.lfo.frequency.value=2.2; gz.lg.gain.value=.012; gz.lfo.connect(gz.lg); gz.lg.connect(gz.g.gain);
+        gz.g.gain.value=0; gz.o1.connect(gz.g); gz.o2.connect(gz.g); gz.g.connect(gz.pan); gz.pan.connect(master);
+        [gz.o1,gz.o2,gz.lfo].forEach(o=>o.start()); }
+      const t0=ac.currentTime; gz.g.gain.setTargetAtTime(on&&p!=null?.03:0,t0,.12); if(p!=null) gz.pan.pan.setTargetAtTime(p,t0,.08); },                                   // NEXT · 이전
     uiStart(){ this.glass(1320,.075); tone(165,1.1,.07,'sine',150); },                             // START — 팅 + 낮은 울림
     level(){ tone(784,.6,.09,'sine'); tone(784,.6,.09,'sine',null,.18); },                         // 천칭 수평
     swing(v){ if(!ac||!wind) return; const t0=ac.currentTime;      // 추가 움직이는 속도만큼 바람 소리
@@ -574,6 +580,7 @@ const Snd=(function(){
     get ready(){ return !!ac && ac.state==='running'; }
   };
 })();
+const SndG=Snd;
 const Sleep=(function(){
   const cv=document.getElementById('cv'), c=cv.getContext('2d');
   const clockEl=document.getElementById('clock'), liveEl={set textContent(v){}};
@@ -1038,12 +1045,12 @@ const Luck=(function(){
         const bsx=(g('eyeLookInLeft')+g('eyeLookOutRight'))/2-(g('eyeLookOutLeft')+g('eyeLookInRight'))/2;
         cam.f+=(((.5-ratio)*4+bsx)-cam.f)*.5;
         // 기준(정면) 값은 참참참 박자 밖에서 천천히 따라감 → 정면 응시가 한쪽으로 잘못 읽히지 않게
-        if(phase!=='chant') cam.base+=(cam.f-cam.base)*.03;
-        const g2=cam.f-cam.base; cam.dir=g2<-.3?-1:g2>.3?1:0;
+        if(phase!=='chant' && phase!=='reveal') cam.base+=(cam.f-cam.base)*.05;
+        const g2=cam.f-cam.base; cam.dir=g2<-.5?-1:g2>.5?1:0;
       } else cam.dir=0;
     }
-    const kd=now-keyT<700?keyDir:0, d=cam.dir||kd;
-    gazeAt.push({t:now,d}); while(gazeAt.length && now-gazeAt[0].t>1500) gazeAt.shift();
+    const kd=now-keyT<700?keyDir:0, d=cam.dir||kd, v=kd?kd:(cam.on&&cam.lm?cam.f-cam.base:0);
+    gazeAt.push({t:now,d,v}); while(gazeAt.length && now-gazeAt[0].t>1500) gazeAt.shift();
     for(let i=0;i<3;i++) gz[i].classList.toggle('on',d===i-1);
     gz[0].parentNode.classList.toggle('live',cam.on&&!!cam.lm);
   }
@@ -1063,7 +1070,10 @@ const Luck=(function(){
 
   /* ---- 진행: 보여 주기 → 불(자동 용해) → 참참참 ×8 → 잠시 뒤 처음부터 ---- */
   // 마지막 박자 앞뒤로 한쪽을 충분히(여러 프레임) 봐야 인정 — 가만히 있으면 0
-  function readGaze(tb){ let l=0,r=0; for(const h of gazeAt){ if(h.t>=tb-250 && h.t<=tb+READ){ if(h.d<0) l++; else if(h.d>0) r++; } } if(Math.max(l,r)<3) return 0; return r>=l*1.5?1:l>=r*1.5?-1:0; }
+  function readGaze(tb){   // 창 안 값들의 중앙값이 정면에서 충분히 벗어나고, 대부분의 프레임이 같은 쪽일 때만 인정
+    const vs=gazeAt.filter(h=>h.t>=tb-250 && h.t<=tb+READ).map(h=>h.v); if(vs.length<4) return 0;
+    const s=vs.slice().sort((a,b)=>a-b), m=s[s.length>>1]; if(Math.abs(m)<.45) return 0;
+    const same=vs.filter(v=>Math.sign(v)===Math.sign(m) && Math.abs(v)>.35).length/vs.length; return same>=.5?Math.sign(m):0; }
   function step(now){
     const dt=Math.min(100,lastNow?now-lastNow:16); lastNow=now;
     detect(now);
@@ -1343,6 +1353,7 @@ const Attn=(function(){
     for(let i=0;i<3;i++) gz[i].classList.toggle('on',f===i);
     gz[0].parentNode.classList.toggle('live',camLive());
     if(f!==focus){ if(f>=0) Snd.tick(f); focus=f; }
+    SndG.gazePan(phase==='play'&&focus>=0?[-1,0,1][focus]:null);
 
     let moved=0;
     if(phase==='play'){
@@ -1465,7 +1476,7 @@ const Attn=(function(){
   }
 
   let running=false;
-  function loop(){ if(location.hash!=='#attention'){ running=false; stopCam(); Snd.unease(0); return; } const now=performance.now(); if(Intro.open('introA')){ lastNow=now; Snd.unease(0); } else step(now); draw(now); requestAnimationFrame(loop); }
+  function loop(){ if(location.hash!=='#attention'){ running=false; stopCam(); SndG.gazePan(null); return; } const now=performance.now(); if(Intro.open('introA')){ lastNow=now; SndG.gazePan(null); } else step(now); draw(now); requestAnimationFrame(loop); }
   function enter(){ keyUsed=false; keyX=0; reset(); layout(); Intro.show('introA',()=>{ readNames(); keyUsed=false; keyX=0; reset(); startCam(); }); if(!running){ running=true; requestAnimationFrame(loop); } }
   addEventListener('resize',()=>{ if(location.hash==='#attention') layout(); });
   return {enter,_st:()=>({h:h.slice(),phase}),_lv:()=>{ h=[BASE,BASE,BASE]; }};
