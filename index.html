@@ -588,7 +588,7 @@ const Sleep=(function(){
     W=cv.clientWidth; H=cv.clientHeight;
     cv.width=Math.round(W*r); cv.height=Math.round(H*r); c.setTransform(r,0,0,r,0,0);
     const stripH=Math.max(74,Math.min(112,H*.135));
-    stripTop=H-stripH;
+    stripTop=SHOW_GRAPH?H-stripH:H-Math.max(50,H*.1);   // 그래프 없으면 아래 여백만
     const B=stripTop-140;                                      // 가만히 있을 때 구슬 높이 (23:00)
     const ck=clockEl.getBoundingClientRect(), cr=cv.getBoundingClientRect();
     py=-2;                                                     // 줄 시작점 = 위 막대 바 바로 아래 (끈이 곧게 이어지게)
@@ -992,13 +992,14 @@ const Luck=(function(){
     const r=Math.min(3,devicePixelRatio||1);
     W=cv.clientWidth; H=cv.clientHeight; cv.width=Math.round(W*r); cv.height=Math.round(H*r); c.setTransform(r,0,0,r,0,0);
     cx=W/2;
-    const stripH=Math.max(130,Math.min(180,H*.2)); stripTop=H-stripH;
+    const stripH=Math.max(130,Math.min(180,H*.2)); stripTop=SHOW_GRAPH?H-stripH:H-Math.max(90,H*.2);
     const cr=cv.getBoundingClientRect(), ck=document.getElementById('roundL').getBoundingClientRect();
     py=ck.height?ck.top+ck.height/2-cr.top:40;
     T0=52; TDX=(W-104)/N;
     // 세워 둔 눈금 실린더 — 아래 칸부터 1판 … 위 칸 8판
     // 눕혀 둔 눈금 실린더 — 왼쪽 칸부터 1판 … 오른쪽 8판 (아래 기록 칸과 정렬)
-    baseY=stripTop-74; BR=clamp(TDX*.26,20,36); CW=BR*2+26; fy=baseY-104; yT=fy-CW;   // yT~fy = 실린더 위·아래 벽
+    if(!SHOW_GRAPH){ T0=W*.12; TDX=W*.76/N; }   // 그래프 없으면 실린더를 화면 안쪽으로
+    baseY=stripTop-74; BR=clamp(TDX*.3,20,44); CW=BR*2+26; fy=baseY-104; yT=fy-CW;   // yT~fy = 실린더 위·아래 벽
     hx=cx; handY=yT-66; chantY=Math.max(py+30,handY-112);
   }
   const slot=k=>[T0+(k+.5)*TDX, (yT+fy)/2+2];
@@ -1227,11 +1228,11 @@ const Attn=(function(){
     const r=Math.min(3,devicePixelRatio||1);
     W=cv.clientWidth; H=cv.clientHeight; cv.width=Math.round(W*r); cv.height=Math.round(H*r); c.setTransform(r,0,0,r,0,0);
     cx=W/2;
-    const stripH=Math.max(74,Math.min(112,H*.135)); stripTop=H-stripH;
+    const stripH=Math.max(74,Math.min(112,H*.135)); stripTop=SHOW_GRAPH?H-stripH:H-Math.max(40,H*.08);
     const cr=cv.getBoundingClientRect(), ck=document.getElementById('roundA').getBoundingClientRect();
     py=ck.height?ck.top+ck.height/2-cr.top:40;
     VW=clamp(W*.8,620,1500); AW=clamp(VW*.1,64,130); PH=AW*.5;
-    yB=stripTop-120; eyeY=py+60; yT=Math.max(py+170,yB-PH-clamp(H*.4,180,400)); curY=(yT+yB-PH)/2;
+    yB=stripTop-120; eyeY=py+60; yT=Math.max(py+120,yB-PH-clamp(H*.5,180,520)); curY=(yT+yB-PH)/2;
     AX=[cx-VW*.42,cx,cx+VW*.42];
     T0=52; TDX=(W-104)/HIST;
   }
