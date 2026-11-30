@@ -1396,7 +1396,7 @@ const Attn=(function(){
   function draw(now){
     c.fillStyle=C.bg; c.fillRect(0,0,W,H);
     const L=AX[0]-AW/2-AW*.3, R=AX[2]+AW/2+AW*.3;
-    bigEyes(c,eyesCv,cx,H*.2,W,H,H*.3);   // 눈 위치 고정
+    bigEyes(c,eyesCv,cx,H*.2,W,H);   // 눈 위치 고정
     // 바라보는 칸 표시 (세 칸 경계)
     for(const b of [-.5,.5]) line(sx(b),yT-20,sx(b),yB-PH-6,'#262626',1.2,[2,6]);
     // 물
