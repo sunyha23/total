@@ -1070,6 +1070,9 @@ const Luck=(function(){
 
   /* ---- 진행: 보여 주기 → 불(자동 용해) → 참참참 ×8 → 잠시 뒤 처음부터 ---- */
   // 마지막 박자 앞뒤로 한쪽을 충분히(여러 프레임) 봐야 인정 — 가만히 있으면 0
+  // 빠른 판정: 최근 0.2초 동안 프레임 대부분이 한쪽으로 확실히 벗어나 있으면 즉시
+  function earlyGaze(tb,now){ const vs=gazeAt.filter(h=>h.t>=Math.max(tb-250,now-200)).map(h=>h.v); if(vs.length<5) return 0;
+    const L=vs.filter(v=>v<-.55).length, R=vs.filter(v=>v>.55).length; if(R>=vs.length*.8) return 1; if(L>=vs.length*.8) return -1; return 0; }
   function readGaze(tb){   // 창 안 값들의 중앙값이 정면에서 충분히 벗어나고, 대부분의 프레임이 같은 쪽일 때만 인정
     const vs=gazeAt.filter(h=>h.t>=tb-250 && h.t<=tb+READ).map(h=>h.v); if(vs.length<4) return 0;
     const s=vs.slice().sort((a,b)=>a-b), m=s[s.length>>1]; if(Math.abs(m)<.45) return 0;
@@ -1085,8 +1088,9 @@ const Luck=(function(){
     else if(phase==='dissolved'){ if(now>=t0){ phase='chant'; t0=now; beatN=0; handDir=0; msg=null; } }
     else if(phase==='chant'){
       const k=Math.floor((now-t0)/BEAT); if(k>beatN-1 && beatN<3){ beatN++; Snd.chant(beatN); }
-      if(now-t0>=2*BEAT+READ){
-        const d=readGaze(t0+2*BEAT);
+      const tb=t0+2*BEAT, early=now>=tb-120?earlyGaze(tb,now):0;   // 마지막 '참!' 무렵 눈이 확실히 움직이면 바로 판정
+      if(early || now-t0>=2*BEAT+READ){
+        const d=early||readGaze(tb);
         if(!d){ msg={s:'좌나 우를 본다',t:now}; phase='dissolved'; t0=now+1100; return; }
         const ng=Math.random()*(pool.ok+pool.ng)<pool.ng;
         if(ng) pool.ng--; else pool.ok--;
