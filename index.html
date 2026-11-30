@@ -588,7 +588,7 @@ const Sleep=(function(){
     W=cv.clientWidth; H=cv.clientHeight;
     cv.width=Math.round(W*r); cv.height=Math.round(H*r); c.setTransform(r,0,0,r,0,0);
     const stripH=Math.max(74,Math.min(112,H*.135));
-    stripTop=SHOW_GRAPH?H-stripH:H-Math.max(50,H*.1);   // 그래프 없으면 아래 여백만
+    stripTop=SHOW_GRAPH?H-stripH:H-Math.max(10,H*.02);   // 그래프 없으면 아래 여백만
     const B=stripTop-140;                                      // 가만히 있을 때 구슬 높이 (23:00)
     const ck=clockEl.getBoundingClientRect(), cr=cv.getBoundingClientRect();
     py=-2;                                                     // 줄 시작점 = 위 막대 바 바로 아래 (끈이 곧게 이어지게)
@@ -692,8 +692,8 @@ const Sleep=(function(){
     camSt.innerHTML=s;
   }
   let sndSec=0, sndH=0, sndM=0;
-  let sleepBlinks=0;
-  function resetNight(){ sleepBlinks=0; sndSec=0; sndH=0; sndM=0; mode='awake'; mins=0; th=0; om=0; Et=0; dispK=0; crossed=false; bornA=[]; bornS=[]; trail=[]; restT=0; wheelAcc=0; last=performance.now(); }
+  let sleepBlinks=0, sleepT=0;
+  function resetNight(){ sleepBlinks=0; sleepT=0; sndSec=0; sndH=0; sndM=0; mode='awake'; mins=0; th=0; om=0; Et=0; dispK=0; crossed=false; bornA=[]; bornS=[]; trail=[]; restT=0; wheelAcc=0; last=performance.now(); }
   const target=()=>-AMP;
   const liftK=()=>mins/60/BH;                                  // 들린 구슬 수 (소수 = 들리는 중)
   const thMax=e=>Math.acos(Math.max(-1,Math.min(1,1-e/(g*L))));
@@ -846,7 +846,7 @@ const Sleep=(function(){
     const pivX=i=>px+(i-(NB-1)/2)*SP, BP=(i,a)=>[pivX(i)+L*Math.sin(a),py+L*Math.cos(a)];
     for(let k=0;k<Math.min(MAXB,(NB-1)/2);k++) for(const [i,sg] of [[k,-1],[NB-1-k,1]]){
       const cxp=pivX(i), end=AMP-(k?0:8/L), outer=k===0;
-      c.strokeStyle=C.dot; c.globalAlpha=outer?1:.45; c.lineWidth=outer?1.6:1.2; c.setLineDash(outer?[7,6]:[4,6]); c.beginPath();
+      c.strokeStyle=C.dot; c.globalAlpha=.55; c.lineWidth=1.3; c.setLineDash([6,6]); c.beginPath();
       if(sg<0) c.arc(cxp,py,L,Math.PI/2,Math.PI/2+end); else c.arc(cxp,py,L,Math.PI/2-end,Math.PI/2);
       c.stroke(); c.setLineDash([]); c.globalAlpha=1;
       if(outer){ const [x,y]=BP(i,sg*AMP), tx2=sg*Math.cos(sg*AMP), ty2=-sg*Math.sin(sg*AMP), nx=-ty2, ny=tx2, bx0=x-tx2*4, by0=y-ty2*4;
@@ -860,7 +860,7 @@ const Sleep=(function(){
     const pivX=i=>px+(i-(NB-1)/2)*SP;
     const BP=(i,a)=>[pivX(i)+L*Math.sin(a),py+L*Math.cos(a)];
     const kNow=mode==='awake'?dispK:liftK(), nUp=Math.ceil(kNow-1e-6);
-    const Ai=i=>AMP*clamp(kNow-i,0,1);
+    const Ai=i=>AMP*clamp(kNow-i,0,1)*(1-.03*i);   // 안쪽 구슬일수록 조금 덜 들림 → 들린 구슬들이 곡선을 이룸
     const u=mode==='awake'?-1:th/AMP;
     const ang=new Array(NB).fill(0);
     for(let i=0;i<Math.min(MAXB,NB);i++){ ang[i]=Ai(i)*Math.min(u,0); ang[NB-1-i]=Math.max(ang[NB-1-i],Ai(i)*Math.max(u,0)); }
@@ -885,9 +885,6 @@ const Sleep=(function(){
       const mid=(NB-1)/2, sp=sphere(isZ?C.awake:isS?C.sleep:C.ball,i<mid?'awake':i>mid?'sleep':'',R);
       c.drawImage(sp.cv,bx-sp.o,by-sp.o,sp.o*2,sp.o*2);
     }
-    // 움직이는 구슬 위에서도 곡선이 끊기지 않게 — 들린 구슬 자리에만 곡선을 한 번 더
-    { const mv=[]; for(let i=0;i<NB;i++) if(Math.abs(ang[i])>.004) mv.push(BP(i,ang[i]));
-      if(mv.length){ c.save(); c.beginPath(); for(const [x,y] of mv){ c.moveTo(x+R,y); c.arc(x,y,R,0,Math.PI*2); } c.clip(); guideArcs(); c.restore(); } }
     // 글자는 구슬 위에, 어두운 테두리로 — 가려지지 않게
     const halo=(s,x,y,font,col,al)=>{ c.font=font; c.textAlign=al||'center'; c.textBaseline='middle'; c.lineJoin='round'; c.lineWidth=6; c.strokeStyle='#141414'; c.strokeText(s,x,y); c.fillStyle=col; c.fillText(s,x,y); c.lineJoin='miter'; };
     if(a0>.03 && ia>0){ c.save(); c.globalAlpha=ia;
@@ -945,12 +942,13 @@ const Sleep=(function(){
 
     } // 아래 그래프 숨김
     // 끝 — 수평으로 돌아온 요람 위에 결과 표시
-    if(mode==='rest'){ const e=now-restT, a=clamp(e/600,0,1); if(e>3000 && location.hash==='#sleep'){ goMain(); return; }
+    if(mode!=='awake' && !sleepT) sleepT=now;
+    if(sleepT && now-sleepT>2000){ const e=now-sleepT-2000, a=clamp(e/600,0,1); if(e>3000 && location.hash==='#sleep'){ goMain(); return; }
       c.save(); c.globalAlpha=a*.55; c.fillStyle='#141414'; c.fillRect(0,0,W,H); c.restore();
-      const cy=Math.max(150,(stripTop-70)*.42), bw2=520, bh2=200;
+      const cy=Math.max(150,(stripTop-70)*.42), bw2=600, bh2=200;
       c.globalAlpha=a; c.fillStyle='#161616'; c.fillRect(px-bw2/2,cy-bh2/2,bw2,bh2); c.strokeStyle='#555'; c.lineWidth=1; c.strokeRect(px-bw2/2+.5,cy-bh2/2+.5,bw2-1,bh2-1);
       const ko=m=>{ m=Math.round(m); const h=Math.floor(m/60), mm=m%60; return (h?h+'시간 ':'')+(mm||!h?mm+'분':''); };
-      txt('버틴 만큼 잠들게 되었습니다',px,cy-18,"700 30px "+KRB,'#ffffff');
+      txt('버틴 만큼, 잠은 반드시 돌아온다',px,cy-18,"700 30px "+KRB,'#ffffff');
       txt(`${(mins/10).toFixed(1)}초 버티고, 그 뒤 ${1+sleepBlinks}번 깜빡였다`,px,cy+28,"15px "+KRM,C.sub);
       c.globalAlpha=1; }
 
@@ -982,7 +980,7 @@ const Luck=(function(){
   const cv=document.getElementById('cvL'), c=cv.getContext('2d');
   const C={ink:'#c2c2c2', sub:'#777777', grid:'#333333', dim:'#555555', bg:'#141414', ball:'#b8b8b8', okInk:'#141414', ng:'#b4493b', liquid:'rgba(194,194,194,.06)'};
   const EN="'Lexend Mega',sans-serif", KRM="'NYJGothicM','Noto Sans KR',sans-serif", KRB="'NYJGothicB','Noto Sans KR',sans-serif";
-  const N=8, HALF=4, BEAT=600, READ=380, SHOW_MS=2200, HEAT_MS=2600;
+  const N=8, HALF=4, BEAT=600, READ=650, SHOW_MS=2200, HEAT_MS=2600;
   const clamp=(x,a,b)=>Math.max(a,Math.min(b,x)), sm=u=>{u=clamp(u,0,1);return u*u*(3-2*u);};
   let W=0,H=0,cx=0,py=40,stripTop=0,T0=52,TDX=0,BR=28,TH=80,tyc=0,stageB=0,handY=0,chantY=0,X0=0,X1=0;
 
@@ -1041,7 +1039,7 @@ const Luck=(function(){
         cam.f+=(((.5-ratio)*4+bsx)-cam.f)*.5;
         // 기준(정면) 값은 참참참 박자 밖에서 천천히 따라감 → 정면 응시가 한쪽으로 잘못 읽히지 않게
         if(phase!=='chant') cam.base+=(cam.f-cam.base)*.03;
-        const g2=cam.f-cam.base; cam.dir=g2<-.45?-1:g2>.45?1:0;
+        const g2=cam.f-cam.base; cam.dir=g2<-.3?-1:g2>.3?1:0;
       } else cam.dir=0;
     }
     const kd=now-keyT<700?keyDir:0, d=cam.dir||kd;
@@ -1065,7 +1063,7 @@ const Luck=(function(){
 
   /* ---- 진행: 보여 주기 → 불(자동 용해) → 참참참 ×8 → 잠시 뒤 처음부터 ---- */
   // 마지막 박자 앞뒤로 한쪽을 충분히(여러 프레임) 봐야 인정 — 가만히 있으면 0
-  function readGaze(tb){ let l=0,r=0; for(const h of gazeAt){ if(h.t>=tb-200 && h.t<=tb+READ){ if(h.d<0) l++; else if(h.d>0) r++; } } if(Math.max(l,r)<4) return 0; return r>l?1:-1; }
+  function readGaze(tb){ let l=0,r=0; for(const h of gazeAt){ if(h.t>=tb-250 && h.t<=tb+READ){ if(h.d<0) l++; else if(h.d>0) r++; } } if(Math.max(l,r)<3) return 0; return r>=l*1.5?1:l>=r*1.5?-1:0; }
   function step(now){
     const dt=Math.min(100,lastNow?now-lastNow:16); lastNow=now;
     detect(now);
@@ -1177,11 +1175,11 @@ const Luck=(function(){
     if(phase==='heat') txt('불이 켜졌다 — 운이 녹는 중…',hx,chantY,"16px "+KRM,C.sub);
     // 끝 — 결과 창 (문구는 비워 둠) 뒤 메인으로
     if(phase==='end'){ const a=clamp((now-t0)/500,0,1); c.save(); c.globalAlpha=a*.55; c.fillStyle=C.bg; c.fillRect(0,0,W,H); c.restore();
-      const bw2=520, bh2=200, by2=Math.max(150,(stripTop-70)*.42); c.globalAlpha=a; c.fillStyle='#161616'; c.fillRect(cx-bw2/2,by2-bh2/2,bw2,bh2);
+      const bw2=600, bh2=200, by2=Math.max(150,(stripTop-70)*.42); c.globalAlpha=a; c.fillStyle='#161616'; c.fillRect(cx-bw2/2,by2-bh2/2,bw2,bh2);
       c.strokeStyle='#555'; c.lineWidth=1; c.strokeRect(cx-bw2/2+.5,by2-bh2/2+.5,bw2-1,bh2-1);
       const okN=hist.filter(h=>!h.ng).length;
-      txt('틀린 만큼 맞게 되었습니다',cx,by2-18,"700 30px "+KRB,'#ffffff');
-      txt(`행운 ${okN}번 · 불운 ${hist.length-okN}번 — 녹아 보이지 않아도 운의 양은 그대로였다`,cx,by2+28,"15px "+KRM,C.sub); c.globalAlpha=1; }
+      txt('보이지 않아도, 운의 총량은 그대로다',cx,by2-18,"700 30px "+KRB,'#ffffff');
+      txt(`행운 ${okN}번 · 불운 ${hist.length-okN}번`,cx,by2+28,"15px "+KRM,C.sub); c.globalAlpha=1; }
 
     if(SHOW_GRAPH){
     // ---- 아래 기록: 위 반 = 행운, 아래 반 = 불운 — 판마다 내 눈을 찍어 올림 ----
@@ -1218,6 +1216,7 @@ const Luck=(function(){
    세 관의 높이를 맞추면 수평 — 조용해지고, 잠시 뒤 다시 어딘가로 쏠린다.
    어떻게 옮겨도 세 관의 물을 더하면 언제나 같다(부피 보존). */
 const Attn=(function(){
+  const Snd={tick(){},drip(){},level(){},unease(){},chant(){},good(){},bad(){},swing(){}};   // 관심: 소리 없음
   const cv=document.getElementById('cvA'), c=cv.getContext('2d');
   const C={ink:'#c2c2c2', sub:'#777777', grid:'#333333', dim:'#555555', bg:'#141414', water:'#6f6f6f', surf:'#d0d0d0'};
   const EN="'Lexend Mega',sans-serif", KRM="'NYJGothicM','Noto Sans KR',sans-serif", KRB="'NYJGothicB','Noto Sans KR',sans-serif";
@@ -1389,7 +1388,7 @@ const Attn=(function(){
     c.fillStyle=C.water; c.fillRect(L+2,yB-PH+2,R-L-4,PH-4);
     for(let i=0;i<3;i++){ const y=levelY(i); c.fillStyle=C.water; c.fillRect(AX[i]-AW/2+2,y,AW-4,yB-PH-y+2);
       c.strokeStyle=C.surf; c.lineWidth=1.6; c.beginPath();
-      for(let x=-AW/2+2;x<=AW/2-2;x+=3){ const yy=y+Math.sin(now/380+x*.12+i*2)*1.6*(1+Math.abs(h[i]-BASE)*6); x===-AW/2+2?c.moveTo(AX[i]+x,yy):c.lineTo(AX[i]+x,yy); } c.stroke(); }
+      for(let x=-AW/2+2;x<=AW/2-2;x+=3){ const yy=y; x===-AW/2+2?c.moveTo(AX[i]+x,yy):c.lineTo(AX[i]+x,yy); } c.stroke(); }
     // 수평 기준선
     const y0=yB-PH-BASE*armH(); line(L-30,y0,R+30,y0,phase==='level'?C.ink:C.dim,1.2,[6,6]);
     txt('수평',L-36,y0,"12px "+KRM,phase==='level'?C.ink:C.sub,'right');
@@ -1439,9 +1438,9 @@ const Attn=(function(){
       c.save(); c.shadowColor='rgba(255,255,255,.7)'; c.shadowBlur=12; line(cx-(W*.48)*sw,y0,cx+(W*.48)*sw,y0,'#ffffff',2.5); c.restore();
       for(let i=0;i<3;i++){ c.strokeStyle='#ffffff'; c.lineWidth=2; c.beginPath(); c.arc(AX[i],y0,6+10*clamp(e/600,0,1),0,Math.PI*2); c.globalAlpha=a; c.stroke(); c.globalAlpha=1; }
       c.globalAlpha=a; const by=Math.max(yT-70,py+70);
-      c.fillStyle='#161616'; c.fillRect(cx-250,by-56,500,206); c.strokeStyle='#555'; c.lineWidth=1; c.strokeRect(cx-250+.5,by-56+.5,499,205);
-      txt('모두에게 동일한 관심을 주었다',cx,by+30,"700 30px "+KRB,'#ffffff');
-      txt('한쪽에 관심이 늘어나면, 다른 쪽의 관심은 그만큼 줄어든다',cx,by+76,"15px "+KRM,C.sub);
+      c.fillStyle='#161616'; c.fillRect(cx-300,by-56,600,206); c.strokeStyle='#555'; c.lineWidth=1; c.strokeRect(cx-300+.5,by-56+.5,599,205);
+      txt('한쪽에 쏟은 만큼, 다른 쪽은 비워진다',cx,by+30,"700 30px "+KRB,'#ffffff');
+      txt(`${took}초 만에 관심을 동일하게 맞추었다`,cx,by+76,"15px "+KRM,C.sub);
       c.globalAlpha=1; }
     else if(phase==='spill') txt('다시 한쪽으로 쏠렸다',cx,eyeY+48,"16px "+KRM,C.ink);
     else if(phase==='play' && shownX==null) txt(closed?'눈을 감으면 물도 멈춘다':'낮은 관을 바라보며 수평을 맞춘다',cx,eyeY+48,"15px "+KRM,C.sub);
