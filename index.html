@@ -389,7 +389,8 @@ function _ht(c,eyes,x,y,W,H,maxH){
 function bigBg(c,s,x,y,W,H){ if(!s) return; c.save(); let h=Math.min(H*.42,W*.2);
   c.font=`600 ${h}px 'Lexend Mega','NYJGothicB',sans-serif`; const w=c.measureText(s).width; if(w>W*.86){ h*=W*.86/w; c.font=`600 ${h}px 'Lexend Mega','NYJGothicB',sans-serif`; }
   c.fillStyle='rgba(194,194,194,.075)'; c.textAlign='center'; c.textBaseline='middle'; c.fillText(s,x,y); c.restore(); }
-const LUCK_OPEN=true;    // 주소 끝 #luck 으로 열림 (메인 링크는 아직 '준비 중')
+const LUCK_OPEN=true;
+const SHOW_GRAPH=false;   // 세 체험 아래 그래프 (끔)    // 주소 끝 #luck 으로 열림 (메인 링크는 아직 '준비 중')
 function route(){ const h=location.hash, sl=h==='#sleep', lk=LUCK_OPEN && h==='#luck', at=h==='#attention';
   document.getElementById('main').classList.toggle('on',!sl&&!lk&&!at);
   document.getElementById('sleep').classList.toggle('on',sl);
@@ -900,6 +901,7 @@ const Sleep=(function(){
     const n=Math.floor(mins/60);
     let sl=0; if(mode==='sleep'){ sl=crossed?clamp(th/AMP,0,1):0; } else if(mode==='done'||mode==='rest') sl=1;
     const m=Math.round(n*sl);
+    if(SHOW_GRAPH){
     const tx=h=>T0+h*TDX;                       // h시간 → x (숫자 아래 선 위치)
     const cur=mode==='awake'?n:(m>0?n+m:n);      // 지금 컷이 놓인 숫자
     // 숫자 아래 수직 점선
@@ -940,9 +942,10 @@ const Sleep=(function(){
     c.strokeStyle='#555'; c.lineWidth=1; c.strokeRect(tx(0)+170+.5,ly2-6+.5,11,11);
     txt(`Z ${fmt(mins*(1-sl))} + S ${fmt(mins*sl)} = T ${fmt(mins)}`,tx(SLOTS),ly2,"400 14px "+EN,C.ink,'right');
 
+    } // 아래 그래프 숨김
     // 끝 — 수평으로 돌아온 요람 위에 결과 표시
-    if(mode==='rest'){ const e=now-restT, a=clamp(e/600,0,1); if(e>6000 && location.hash==='#sleep'){ goMain(); return; }
-      c.save(); c.globalAlpha=a*.55; c.fillStyle='#141414'; c.fillRect(0,0,W,stripTop-70); c.restore();
+    if(mode==='rest'){ const e=now-restT, a=clamp(e/600,0,1); if(e>3000 && location.hash==='#sleep'){ goMain(); return; }
+      c.save(); c.globalAlpha=a*.55; c.fillStyle='#141414'; c.fillRect(0,0,W,H); c.restore();
       const cy=Math.max(150,(stripTop-70)*.42), bw2=520, bh2=200;
       c.globalAlpha=a; c.fillStyle='rgba(20,20,20,.94)'; c.fillRect(px-bw2/2,cy-bh2/2,bw2,bh2); c.strokeStyle='#555'; c.lineWidth=1; c.strokeRect(px-bw2/2+.5,cy-bh2/2+.5,bw2-1,bh2-1);
       const ko=m=>{ m=Math.round(m); const h=Math.floor(m/60), mm=m%60; return (h?h+'시간 ':'')+(mm||!h?mm+'분':''); };
@@ -1011,7 +1014,7 @@ const Luck=(function(){
     return [a[0]+(z[0]-a[0])*m, a[1]-Math.sin(m*Math.PI)*BR*.35*(b.home%2?1:-1)]; };
 
   /* ---- 웹캠: 눈동자 좌우 (홍채 위치 + 표정 값) ---- */
-  const cam={on:false,stream:null,fl:null,busy:false,lm:null,lastDet:0,dir:0,f:0};
+  const cam={on:false,stream:null,fl:null,busy:false,lm:null,lastDet:0,dir:0,f:0,base:0};
   const vid=document.getElementById('vidL'), eyesCv=document.getElementById('eyesL'), ex=eyesCv.getContext('2d'), gz=document.getElementById('gzL').children;
   async function startCam(){
     if(cam.on||cam.busy) return; cam.busy=true;
@@ -1036,7 +1039,9 @@ const Luck=(function(){
         const ratio=(irisRatio(lm,33,133,468)+irisRatio(lm,362,263,473))/2;
         const bsx=(g('eyeLookInLeft')+g('eyeLookOutRight'))/2-(g('eyeLookOutLeft')+g('eyeLookInRight'))/2;
         cam.f+=(((.5-ratio)*4+bsx)-cam.f)*.5;
-        cam.dir=cam.f<-.3?-1:cam.f>.3?1:0;
+        // 기준(정면) 값은 참참참 박자 밖에서 천천히 따라감 → 정면 응시가 한쪽으로 잘못 읽히지 않게
+        if(phase!=='chant') cam.base+=(cam.f-cam.base)*.03;
+        const g2=cam.f-cam.base; cam.dir=g2<-.45?-1:g2>.45?1:0;
       } else cam.dir=0;
     }
     const kd=now-keyT<700?keyDir:0, d=cam.dir||kd;
@@ -1059,7 +1064,8 @@ const Luck=(function(){
   }
 
   /* ---- 진행: 보여 주기 → 불(자동 용해) → 참참참 ×8 → 잠시 뒤 처음부터 ---- */
-  function readGaze(tb){ let d=0; for(const h of gazeAt){ if(h.t>=tb-200 && h.t<=tb+READ && h.d) d=h.d; } return d; }
+  // 마지막 박자 앞뒤로 한쪽을 충분히(여러 프레임) 봐야 인정 — 가만히 있으면 0
+  function readGaze(tb){ let l=0,r=0; for(const h of gazeAt){ if(h.t>=tb-200 && h.t<=tb+READ){ if(h.d<0) l++; else if(h.d>0) r++; } } if(Math.max(l,r)<4) return 0; return r>l?1:-1; }
   function step(now){
     const dt=Math.min(100,lastNow?now-lastNow:16); lastNow=now;
     detect(now);
@@ -1086,7 +1092,7 @@ const Luck=(function(){
       }
     }
     else if(phase==='reveal'){ if(now-t0>1700){ cur=null; if(hist.length>=N){ phase='end'; t0=now; } else { phase='dissolved'; t0=now+400; } } }
-    else if(phase==='end'){ if(now-t0>4500) goMain(); }
+    else if(phase==='end'){ if(now-t0>3000) goMain(); }
   }
 
   /* ---- 그리기 ---- */
@@ -1169,7 +1175,12 @@ const Luck=(function(){
     if(msg && now-msg.t<1600 && phase!=='chant'){ c.globalAlpha=clamp(1.6-(now-msg.t)/1000,0,1);
       txt(msg.s,hx,chantY,"28px "+KRB,msg.s.includes('틀림')?C.ng:C.ink); if(msg.sub) txt(msg.sub,hx,chantY+30,"13px "+KRM,C.sub); c.globalAlpha=1; }
     if(phase==='heat') txt('불이 켜졌다 — 운이 녹는 중…',hx,chantY,"16px "+KRM,C.sub);
+    // 끝 — 결과 창 (문구는 비워 둠) 뒤 메인으로
+    if(phase==='end'){ const a=clamp((now-t0)/500,0,1); c.save(); c.globalAlpha=a*.55; c.fillStyle=C.bg; c.fillRect(0,0,W,H); c.restore();
+      const bw2=520, bh2=200, by2=Math.max(150,(stripTop-70)*.42); c.globalAlpha=a; c.fillStyle='rgba(20,20,20,.94)'; c.fillRect(cx-bw2/2,by2-bh2/2,bw2,bh2);
+      c.strokeStyle='#555'; c.lineWidth=1; c.strokeRect(cx-bw2/2+.5,by2-bh2/2+.5,bw2-1,bh2-1); c.globalAlpha=1; }
 
+    if(SHOW_GRAPH){
     // ---- 아래 기록: 위 반 = 행운, 아래 반 = 불운 — 판마다 내 눈을 찍어 올림 ----
     const cellH=H-stripTop, lgY=stripTop-48, midY=stripTop+cellH/2;
     for(let k=0;k<=N;k++){ line(tx(k),stripTop,tx(k),H,C.grid,1.2,[0.1,6],'round'); txt(String(k),tx(k),stripTop-21,"400 15px "+EN,C.ink); }
@@ -1185,6 +1196,7 @@ const Luck=(function(){
     txt('눈과 손이 같은 쪽이면 걸림',tx(0)+244,lgY,"14px "+KRM,C.sub,'left');
     const ok=hist.filter(h=>!h.ng).length, ng=hist.length-ok;
     txt(`맞음 ${ok} + 틀림 ${ng} + 지워진 ${phase==='show'||phase==='heat'?0:hidden} = ${N}`,tx(N),lgY,"400 14px "+KRM,C.ink,'right');
+    } // 아래 그래프 숨김
     document.getElementById('roundL').textContent=`${hist.length} / ${N}`;
     drawEyes();
   }
@@ -1207,7 +1219,7 @@ const Attn=(function(){
   const C={ink:'#c2c2c2', sub:'#777777', grid:'#333333', dim:'#555555', bg:'#141414', water:'#6f6f6f', surf:'#d0d0d0'};
   const EN="'Lexend Mega',sans-serif", KRM="'NYJGothicM','Noto Sans KR',sans-serif", KRB="'NYJGothicB','Noto Sans KR',sans-serif";
   const names=[...document.querySelectorAll('#introA .iname')], ARMS=names.map(n=>n.value), TONE=['#c8c8c8','#8a8a8a','#4f4f4f'];
-  const LEVEL_MS=6500, BASE=.42, TOTAL=BASE*3, RATE=.11, MINH=.04, MAXH=.96, HIST=30, LEVEL_EPS=.09;   // 얼추 맞으면 수평으로 인정
+  const LEVEL_MS=6500, BASE=.42, TOTAL=BASE*3, RATE=.11, MINH=.04, MAXH=.96, HIST=30, LEVEL_EPS=.04;   // 얼추 맞으면 수평으로 인정
   const clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
   let W=0,H=0,cx=0,py=40,stripTop=0,T0=52,TDX=0,VW=900,AW=90,yT=0,yB=0,PH=40,AX=[0,0,0],eyeY=0,curY=0;
 
@@ -1339,9 +1351,9 @@ const Attn=(function(){
           for(const i of give){ const d=Math.min(each,h[i]-MINH); h[i]-=d; got+=d; }
           h[focus]+=got; moved+=got*2; } }
       const tilt=Math.max(...h)-Math.min(...h);
-      if(tilt<LEVEL_EPS){ if(!levelT) levelT=now; else if(now-levelT>250){ phase='level'; t0=now; took=Math.round((now-playT)/1000); rounds++; for(let i=0;i<3;i++) h[i]=BASE; Snd.level(); } } else levelT=0;
+      if(tilt<LEVEL_EPS){ if(!levelT) levelT=now; else if(now-levelT>800){ phase='level'; t0=now; took=Math.round((now-playT)/1000); rounds++; for(let i=0;i<3;i++) h[i]=BASE; Snd.level(); } } else levelT=0;
     }
-    else if(phase==='level'){ if(now-t0>6000) goMain(); }   // 수평이 되면 끝 — 다시 쏠리지 않음 (스페이스·클릭으로 다시 하기)
+    else if(phase==='level'){ if(now-t0>3000) goMain(); }   // 수평이 되면 끝 — 다시 쏠리지 않음 (스페이스·클릭으로 다시 하기)
     else if(phase==='spill'){ const k=Math.min(1,dt/500); for(let i=0;i<3;i++){ const d=(target[i]-h[i])*k; h[i]+=d; moved+=Math.abs(d); }
       if(now-t0>1800){ phase='play'; levelT=0; playT=now; } }
     const s=h[0]+h[1]+h[2]; for(let i=0;i<3;i++) h[i]*=TOTAL/s;       // 숫자 오차 정리 (총량 고정)
@@ -1419,7 +1431,7 @@ const Attn=(function(){
     if(phase==='level'){
       // 수평 완료 — 화면을 덮는 결과 표시
       const e=now-t0, a=clamp(e/500,0,1), y0=yB-PH-BASE*armH();
-      c.save(); c.globalAlpha=a*.55; c.fillStyle=C.bg; c.fillRect(0,0,W,stripTop-70); c.restore();
+      c.save(); c.globalAlpha=a*.55; c.fillStyle=C.bg; c.fillRect(0,0,W,H); c.restore();
       const sw=clamp(e/700,0,1);                                    // 수평선이 좌→우로 그어짐
       c.save(); c.shadowColor='rgba(255,255,255,.7)'; c.shadowBlur=12; line(cx-(W*.48)*sw,y0,cx+(W*.48)*sw,y0,'#ffffff',2.5); c.restore();
       for(let i=0;i<3;i++){ c.strokeStyle='#ffffff'; c.lineWidth=2; c.beginPath(); c.arc(AX[i],y0,6+10*clamp(e/600,0,1),0,Math.PI*2); c.globalAlpha=a; c.stroke(); c.globalAlpha=1; }
@@ -1434,6 +1446,7 @@ const Attn=(function(){
     else if(phase==='play' && shownX==null) txt(closed?'눈을 감으면 물도 멈춘다':'낮은 관을 바라보며 수평을 맞춘다',cx,eyeY+48,"15px "+KRM,C.sub);
     else if(phase==='play' && closed) txt('눈을 감으면 물도 멈춘다',cx,eyeY+48,"15px "+KRM,C.sub);
 
+    if(SHOW_GRAPH){
     // ---- 아래 기록 ----
     const tx=k=>T0+k*TDX, cellH=H-stripTop, lgY=stripTop-59;
     for(let k=0;k<=HIST;k+=5){ line(tx(k),stripTop-8,tx(k),H,C.grid,1.4,[0.1,6],'round'); txt(String(k),tx(k),stripTop-21,"400 15px "+EN,C.ink); }
@@ -1446,6 +1459,7 @@ const Attn=(function(){
     txt('막대 높이 = 관심의 총량',tx(0)+340,lgY,"14px "+KRM,C.sub,'left');
     const p=h.map(v=>Math.round(v/sum*100)); p[1]=100-p[0]-p[2];
     txt(`${ARMS[0]} ${p[0]}% + ${ARMS[1]} ${p[1]}% + ${ARMS[2]} ${p[2]}% = 100%`,tx(HIST),lgY,"400 14px "+KRM,C.ink,'right');
+    } // 아래 그래프 숨김
     document.getElementById('roundA').textContent=focus>=0?ARMS[focus]:'없음';
     drawEyes();
   }
