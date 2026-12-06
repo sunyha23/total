@@ -72,7 +72,7 @@
   .intro.on{display:flex}
   .screen.pre{background:transparent}
   .screen.pre > :not(.intro){visibility:hidden}
-  .ibox{width:min(900px,94vw);background:#d9d9d9;color:#111;display:flex;flex-direction:column;align-items:center;gap:22px;padding:34px 36px 32px;box-sizing:border-box;text-align:center}
+  .ibox{width:min(1040px,94vw);background:#d9d9d9;color:#111;display:flex;flex-direction:column;align-items:center;gap:22px;padding:34px 36px 32px;box-sizing:border-box;text-align:center}
   .ihead{display:flex;flex-direction:column;align-items:center}
   .ibox{position:relative}
   .iclose{position:absolute;right:12px;top:12px;width:32px;height:32px;display:flex;align-items:center;justify-content:center}
@@ -97,7 +97,7 @@
   .iname{width:88px;background:transparent;border:0;border-bottom:1.5px dashed #111;font:18px 'NYJGothicB',sans-serif;text-align:center;padding:4px 2px;color:#111;outline:none}
   .iname:focus{border-bottom-style:solid;background:#fff}
   .ibtns{display:flex;gap:10px;align-items:center}
-  .ipc{display:block;width:100%;height:250px;background:#f7f7f7;border:1.5px solid #111}
+  .ipc{display:block;width:100%;height:290px;background:#f7f7f7;border:1.5px solid #111}
   .iprac{height:46px;padding:0 18px;background:#f2f2f2;border:1.5px solid #111;font:15px 'NYJGothicB',sans-serif;cursor:pointer}
   .iprac:hover{background:#fff}
   .ipc.full{position:fixed;left:0;top:0;width:100vw;height:100vh;z-index:80;border:0;background:#141414}
@@ -1061,21 +1061,6 @@ const Sleep=(function(){
     // 이상적 취침 23:00 — 고정 수직 점선
     guideArcs();
     // 구슬이 지나간 길에 작고 불규칙한 원이 생겼다 사라진다
-    // 구슬이 지나간 호(뒤 점선) 위에 크기가 제각각인 원이 이어져 남는다
-    if(!window.__trail) window.__trail={list:[],prev:[]};
-    { const T=window.__trail;
-      for(let i=0;i<NB;i++){ const a1=ang[i], a0=T.prev[i];
-        if(a0==null){ T.prev[i]=a1; continue; }
-        const step=(8+Math.random()*8)/L, d=a1-a0;   // 마지막으로 원을 남긴 각도에서 일정 거리 이상 움직이면 그 사이에 원을 남김
-        if(Math.abs(d)>=step){ const n=Math.min(12,Math.floor(Math.abs(d)/step));
-          for(let q=1;q<=n;q++){ const a=a0+Math.sign(d)*step*q, [ox,oy]=BP(i,a), j=(Math.random()-.5)*3;
-            T.list.push({x:ox+j,y:oy+j,r:1.2+Math.pow(Math.random(),2)*7,born:now,life:1600+Math.random()*1800,f:Math.random()<.3}); }
-          T.prev[i]=a0+Math.sign(d)*step*n; } }
-      T.list=T.list.filter(q=>now-q.born<q.life); if(T.list.length>700) T.list.splice(0,T.list.length-700);
-      for(const q of T.list){ const u=(now-q.born)/q.life;
-        c.globalAlpha=(1-u)*.65; c.beginPath(); c.arc(q.x,q.y,q.r,0,Math.PI*2);
-        if(q.f){ c.fillStyle=C.dot; c.fill(); } else { c.strokeStyle=C.dot; c.lineWidth=1; c.stroke(); } }
-      c.globalAlpha=1; }
     // 줄과 구슬 (지지대 없이)
     for(let i=0;i<NB;i++){
       const pv=pivX(i), [bx,by]=BP(i,ang[i]);
@@ -1194,7 +1179,7 @@ const Sleep=(function(){
     pcText(g,msg,w/2,h-20,15,'#111');
   }
   function loop(){ if(location.hash!=='#sleep'){ running=false; stopCam(); Snd.swing(0); return; } if(Intro.open('introS')){ last=performance.now(); if(Intro.practice('introS')) practice(last); } else step(); draw(); requestAnimationFrame(loop); }
-  function enter(){ resetNight(); layout(); prS.k=0; prS.sw=0; prS.ot=0; prS.ok=false; btnS.disabled=true; Intro.show('introS',()=>{ resetNight(); last=performance.now(); startCam(); }); if(!running){ running=true; last=performance.now(); requestAnimationFrame(loop); } }
+  function enter(){ resetNight(); layout(); prS.k=0; prS.sw=0; prS.A=0; prS.last=0; prS.ot=0; prS.ok=false; btnS.disabled=true; Intro.show('introS',()=>{ resetNight(); last=performance.now(); startCam(); }); if(!running){ running=true; last=performance.now(); requestAnimationFrame(loop); } }
   addEventListener('resize',()=>{ if(location.hash==='#sleep'){ const a=th/AMP; layout(); if(mode!=='awake') th=a*AMP; } });
 
   const scr=document.getElementById('sleep');
@@ -1466,12 +1451,12 @@ const Luck=(function(){
     for(const s of [-1,1]){ const ok=s<0?okL:okR, ax=ex+s*120, ay=ey;
       g.strokeStyle=cur===s?'#111':ok?'#555':'#c4c4c4'; g.lineWidth=3;
       g.beginPath(); g.moveTo(ax,ay); g.lineTo(ax+s*54,ay); g.moveTo(ax+s*44,ay-9); g.lineTo(ax+s*54,ay); g.lineTo(ax+s*44,ay+9); g.stroke();
-      pcText(g,(s<0?'왼쪽':'오른쪽')+(ok?'  ✓':''),ax+s*28,ay+34,15,ok?'#111':'#999'); }
+      pcText(g,s<0?'왼쪽':'오른쪽',ax+s*28,ay+34,15,ok?'#111':'#999'); }
     let msg=!cam.on?'웹캠을 켜는 중…':!cam.lm?'얼굴을 화면 가운데에 둔다':okL&&okR?'양쪽 모두 잘 인식된다 — START를 누른다':!okL&&!okR?'고개는 그대로, 눈동자만 왼쪽 끝으로 굴려 본다':!okL?'이제 눈동자만 왼쪽 끝으로':'이제 눈동자만 오른쪽 끝으로';
     pcText(g,msg,w/2,h-20,15,'#111');
   }
   function loop(){ if(location.hash!=='#luck'){ running=false; stopCam(); Snd.swing(0); return; } const now=performance.now(); if(Intro.open('introL')){ lastNow=now; t0=0; if(Intro.practice('introL')) practice(now); } else step(now); draw(now); requestAnimationFrame(loop); }
-  function enter(){ reset(); layout(); prL={st:'idle',L:0,R:0}; btnL.disabled=true; Intro.show('introL',()=>{ reset(); startCam(); }); if(!running){ running=true; requestAnimationFrame(loop); } }
+  function enter(){ reset(); layout(); prL={st:'idle',L:0,R:0}; gazeAt.length=0; cam.base=cam.f||0; btnL.disabled=true; Intro.show('introL',()=>{ reset(); startCam(); }); if(!running){ running=true; requestAnimationFrame(loop); } }
   addEventListener('resize',()=>{ if(location.hash==='#luck') layout(); });
   return {enter};
 })();
