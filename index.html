@@ -463,7 +463,7 @@ function drawPlot(c,x,y,w,h,o){ c.save();
     c.font="700 13px 'NYJGothicB',sans-serif"; c.textAlign='center'; c.textBaseline='top'; o.cols.lab.forEach((s,i)=>{ c.fillStyle='#e6e6e6'; c.fillText(s,X(o.cols.mid[i]),T-22); }); }
   // 눈금
   c.font="11px 'Courier New',monospace"; c.strokeStyle='#e6e6e6'; c.fillStyle='#e6e6e6';
-  c.textAlign='center'; c.textBaseline='top'; for(const [v,s] of o.xt){ c.beginPath(); c.moveTo(X(v),B); c.lineTo(X(v),B+5); c.stroke(); c.fillText(s,X(v),B+8); }
+  c.textAlign='center'; c.textBaseline='top'; if(o.xtBig) c.font="700 18px 'NYJGothicB',sans-serif"; for(const [v,s] of o.xt){ c.beginPath(); c.moveTo(X(v),B); c.lineTo(X(v),B+5); c.stroke(); c.fillText(s,X(v),B+8); } c.font="11px 'Courier New',monospace";
   c.textAlign='right'; c.textBaseline='middle'; for(const [v,s] of o.yt){ c.beginPath(); c.moveTo(L-5,Y(v)); c.lineTo(L,Y(v)); c.stroke(); c.fillText(s,L-8,Y(v)); }
   c.lineWidth=1.6; c.strokeRect(L,T,pw,ph);
   if(o.yIcons) for(const [v,im] of o.yIcons){ if(!im||!im.complete||!im.naturalWidth) continue; const s=18; c.save(); c.filter='invert(1)'; c.drawImage(im,L-48,Y(v)-s/2,s,s); c.restore(); }
@@ -1411,8 +1411,7 @@ const Luck=(function(){
     line(X0+6,top+4,X0+6,bot-4,C.ink,1.2);
     // 받침 두 개
     // 참참참 · 손가락
-    if(phase==='chant'){ const s=['참','참','참!'].slice(0,beatN).join('  ');
-      c.save(); c.font="700 34px "+KRB; c.textAlign='center'; c.textBaseline='middle'; c.lineJoin='round'; c.lineWidth=7; c.strokeStyle='#0c0c0c'; c.strokeText(s,hx,chantY); c.fillStyle='#e6e6e6'; c.fillText(s,hx,chantY); c.restore(); hand(hx,handY,0,1+.06*Math.sin((now-t0)/BEAT*Math.PI*2)); }
+    if(phase==='chant'){ /* 참참참 글자 없음 — 소리만 */ hand(hx,handY,0,1+.06*Math.sin((now-t0)/BEAT*Math.PI*2)); }
     else if(phase==='reveal') hand(hx,handY,handDir,1.1);
     else if(phase==='dissolved') hand(hx,handY,0,1);
     if(msg && now-msg.t<1600 && phase!=='chant'){ c.globalAlpha=clamp(1.6-(now-msg.t)/1000,0,1);
@@ -1709,10 +1708,10 @@ const Attn=(function(){
       const BX=endBox(c,cx,H,a,'한쪽에 쏟은 만큼, 다른 쪽은 비워진다',`${took}초 만에 세 관의 높이를 맞추었다 — 가장 오래 본 곳은 '${ARMS[top3]}'`);
       { const [x,y,w,h]=BX.plot, t0s=trace.length?trace[0][0]:0, dur=Math.max(2,trace.length?(trace[trace.length-1][0]-t0s)/1000:2), st=niceStep(dur,6), yt=[];
         for(let v=0;v<=dur+1e-6;v+=st) yt.push([v,Math.round(v)+'']);
-        drawPlot(c,x,y,w,h,{xr:[-1,1],yr:[dur,0],xt:[[-2/3,'1'],[0,'2'],[2/3,'3']],yt,xl:'바라본 관 (시선 위치)',yl:'시간 (초)',dash:[5,4],alpha:.8,
+        drawPlot(c,x,y,w,h,{xr:[-1,1],yr:[dur,0],xt:[0,1,2].map(i=>[-2/3+i*2/3,pc[i]+'%']),xtBig:true,yt,xl:'바라본 관 (시선 위치)',yl:'시간 (초)',dash:[5,4],alpha:.8,
           cols:{at:[-1/3,1/3],mid:[-2/3,0,2/3],lab:ARMS.map((s,i)=>s)},pts:trace.map(p=>[p[1],(p[0]-t0s)/1000,'#f2f2f2',2]),
           under:(g,X,Y,G)=>{ for(let i=0;i<3;i++){ const x0=X(-1+i*2/3), x1=X(-1+(i+1)*2/3); g.fillStyle=`rgba(255,255,255,${(.03+pc[i]/100*.5).toFixed(3)})`; g.fillRect(x0,G.T,x1-x0,G.ph);
-              hl(g,pc[i]+'%',(x0+x1)/2,G.B-26,i===top3?30:20); }
+              }
             const x0=X(-1+top3*2/3), x1=X(-1+(top3+1)*2/3); g.strokeStyle='#ffffff'; g.lineWidth=3; g.strokeRect(x0+2,G.T+2,x1-x0-4,G.ph-4); }}); }
       c.globalAlpha=1; }
     else if(phase==='spill') txt('다시 한쪽으로 쏠렸다',cx,eyeY+48,"16px "+KRM,C.ink);
