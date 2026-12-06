@@ -778,7 +778,7 @@ const Sleep=(function(){
     cv.width=Math.round(W*r); cv.height=Math.round(H*r); c.setTransform(r,0,0,r,0,0);
     const stripH=Math.max(74,Math.min(112,H*.135));
     stripTop=SHOW_GRAPH?H-stripH:H-Math.max(10,H*.02);   // 그래프 없으면 아래 여백만
-    const B=stripTop-Math.max(130,H*.165);                                      // 가만히 있을 때 구슬 높이 (23:00)
+    const B=stripTop-Math.max(160,H*.2);                                      // 가만히 있을 때 구슬 높이 (23:00)
     const ck=clockEl.getBoundingClientRect(), cr=cv.getBoundingClientRect();
     py=-2;                                                     // 줄 시작점 = 위 막대 바 바로 아래 (끈이 곧게 이어지게)
     px=W/2; L=Math.max(120,B-py);
@@ -1152,7 +1152,6 @@ const Sleep=(function(){
         const P=trace.map(p=>[(p[0]-t0s)/1000,p[1]*100,'#f2f2f2',lw]), blinks=P.length?[P[P.length-1][0]]:[];   // 깜빡인 순간 = 버티기가 끝난 때
         drawPlot(c,x,y,w,h,{xr:[0,dur],yr:[0,100],xt,yt:[[0,'0'],[25,'25'],[50,'50'],[75,'75'],[100,'100']],xl:'버틴 시간 (초)',yl:'눈 뜬 정도 (%)',pts:P,noEnds:true,
           under:(g,X,Y,G)=>{ if(P.length<2) return; g.beginPath(); g.moveTo(X(P[0][0]),G.B); P.forEach(p=>g.lineTo(X(p[0]),Y(p[1]))); g.lineTo(X(P[P.length-1][0]),G.B); g.closePath(); g.fillStyle='rgba(255,255,255,.16)'; g.fill();   // 버틴 양 = 면적
-            hl(g,'Z  버틴 잠',X(dur*.5),Y(32),20);
             g.setLineDash([6,5]); g.strokeStyle='#9a9a9a'; g.lineWidth=1; g.beginPath(); g.moveTo(G.L,Y(86)); g.lineTo(G.R,Y(86)); g.stroke(); g.setLineDash([]);
             g.fillStyle='#bdbdbd'; g.font="600 11px 'Courier New',monospace"; g.textAlign='right'; g.textBaseline='bottom'; g.fillText('크게 뜬 눈',G.R-6,Y(86)-3);
             blinks.forEach(b=>{ g.strokeStyle='#ffffff'; g.lineWidth=1.5; g.setLineDash([3,3]); g.beginPath(); g.moveTo(X(b),G.T); g.lineTo(X(b),G.B); g.stroke(); g.setLineDash([]);
@@ -1411,11 +1410,12 @@ const Luck=(function(){
     line(X0+6,top+4,X0+6,bot-4,C.ink,1.2);
     // 받침 두 개
     // 참참참 · 손가락
-    if(phase==='chant'){ /* 참참참 글자 없음 — 소리만 */ hand(hx,handY,0,1+.06*Math.sin((now-t0)/BEAT*Math.PI*2)); }
+    if(phase==='chant'){ const s=['참','참','참!'].slice(0,beatN).join('  ');
+      c.save(); c.font="700 34px "+KRB; c.textAlign='center'; c.textBaseline='middle'; c.lineJoin='round'; c.lineWidth=7; c.strokeStyle='#0c0c0c'; c.strokeText(s,hx,chantY); c.fillStyle='#e6e6e6'; c.fillText(s,hx,chantY); c.restore(); hand(hx,handY,0,1+.06*Math.sin((now-t0)/BEAT*Math.PI*2)); }
     else if(phase==='reveal') hand(hx,handY,handDir,1.1);
     else if(phase==='dissolved') hand(hx,handY,0,1);
     if(msg && now-msg.t<1600 && phase!=='chant'){ c.globalAlpha=clamp(1.6-(now-msg.t)/1000,0,1);
-      txt(msg.s,hx,chantY,"28px "+KRB,msg.s.includes('틀림')?C.ng:C.ink); if(msg.sub) txt(msg.sub,hx,chantY+30,"13px "+KRM,C.sub); c.globalAlpha=1; }
+      txt(msg.s,hx,chantY,"28px "+KRB,msg.s.includes('틀림')?C.ng:C.ink); c.globalAlpha=1; }
     if(phase==='heat') txt('불이 켜졌다 — 운이 녹는 중…',hx,chantY,"16px "+KRM,C.sub);
     // 끝 — 결과 창 (문구는 비워 둠) 뒤 메인으로
     if(phase==='end'){ const a=clamp((now-t0)/500,0,1); c.save(); c.globalAlpha=a*.55; c.fillStyle=C.bg; c.fillRect(0,0,W,H); c.restore();
