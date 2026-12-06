@@ -715,10 +715,12 @@ const Snd=(function(){
     fall(){ tone(880,.9,.14,'sine',180); tone(440,1.2,.06,'triangle',110,.05); },   // 깜빡 — 잠에 빠짐
     equal(){},
     clack(v){ click(3200,.9*v); tone(2100,.06,.14*v,'triangle'); tone(1400,.09,.08*v,'sine'); },   // 딱 — 구슬끼리 부딪힘
+    warmVoice(){ const ss=window.speechSynthesis; if(!ss||typeof SpeechSynthesisUtterance==='undefined') return; try{ ss.cancel(); ss.resume();
+      const v=koVoice(), u=new SpeechSynthesisUtterance('참'); u.lang='ko-KR'; if(v) u.voice=v; u.volume=0; u.rate=1.25; ss.speak(u); }catch(e){} },
     chant(n){ const ss=window.speechSynthesis;   // 참 · 참 · 참! — 말하는 목소리(TTS)
       if(on && ss && typeof SpeechSynthesisUtterance!=='undefined'){ const v=koVoice();
         if(v){ try{ const u=new SpeechSynthesisUtterance(n===3?'참!':'참'); u.lang='ko-KR'; u.voice=v; u.rate=n===3?1.05:1.25; u.pitch=n===3?1.15:1; u.volume=n===3?.75:.6;
-          if(ss.speaking) ss.cancel(); ss.speak(u); return; }catch(e){} } }
+          if(n>1 && ss.speaking) ss.cancel(); ss.resume(); ss.speak(u); return; }catch(e){} } }
       cham(n===3); },   // 참 · 참 · 참! — 박자에 딱 맞는 합성 목소리
     good(){ tone(1046.5,.35,.12,'sine'); tone(1568,.5,.08,'sine',null,.07); },                   // 행운 구슬 — 맑은 소리
     bad(){ tone(220,.4,.2,'triangle',140); click(600,.6); },                                     // 불운 구슬 — 둔탁한 소리
@@ -1306,7 +1308,7 @@ const Luck=(function(){
       const tb=t0+2*BEAT, early=now>=tb+LAG+120?earlyGaze(tb,now):0;   // 세 번째 '참!' 뒤 눈이 확실히 움직이면 바로 판정
       if(early || now-t0>=2*BEAT+LAG+READ){
         const d=early||readGaze(tb);
-        if(!d){ msg={s:'좌나 우를 본다',t:now}; phase='dissolved'; t0=now+1100; return; }
+        if(!d){ msg={s:'왼쪽이나 오른쪽을 본다',t:now}; phase='dissolved'; t0=now+1100; return; }
         const ng=Math.random()*(pool.ok+pool.ng)<pool.ng;
         if(ng) pool.ng--; else pool.ok--;
         cur=balls.find(b=>b.home===hist.length);                       // 아래 칸부터 차례로
@@ -1456,7 +1458,7 @@ const Luck=(function(){
     pcText(g,msg,w/2,h-20,15,'#111');
   }
   function loop(){ if(location.hash!=='#luck'){ running=false; stopCam(); Snd.swing(0); return; } const now=performance.now(); if(Intro.open('introL')){ lastNow=now; t0=0; if(Intro.practice('introL')) practice(now); } else step(now); draw(now); requestAnimationFrame(loop); }
-  function enter(){ reset(); layout(); prL={st:'idle',L:0,R:0}; gazeAt.length=0; cam.base=cam.f||0; btnL.disabled=true; Intro.show('introL',()=>{ reset(); startCam(); }); if(!running){ running=true; requestAnimationFrame(loop); } }
+  function enter(){ reset(); layout(); prL={st:'idle',L:0,R:0}; gazeAt.length=0; cam.base=cam.f||0; btnL.disabled=true; Intro.show('introL',()=>{ reset(); startCam(); try{ Snd.warmVoice(); }catch(e){} }); if(!running){ running=true; requestAnimationFrame(loop); } }
   addEventListener('resize',()=>{ if(location.hash==='#luck') layout(); });
   return {enter};
 })();
