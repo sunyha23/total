@@ -201,6 +201,11 @@
   .camb{font-family:var(--kr-m);font-size:13px;background:none;border:1px solid var(--sub);color:var(--ink);padding:3px 8px;cursor:pointer}
   .chips{display:flex;gap:12px;justify-content:flex-end;margin-top:10px}
   .chips span{font-family:var(--kr-m);font-size:15px;border:1.5px solid var(--ink);padding:3px 8px 4px}
+
+  html,body,canvas,.screen{cursor:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20width%3D%2232%22%20height%3D%2232%22%20viewBox%3D%220%200%2032%2032%22%3E%3Cpath%20d%3D%22M2%2016%20Q16%203%2030%2016%20Q16%2029%202%2016Z%22%20fill%3D%22%23f2f2f2%22%20stroke%3D%22%23111%22%20stroke-width%3D%222.2%22%20stroke-linejoin%3D%22round%22/%3E%3Ccircle%20cx%3D%2216%22%20cy%3D%2216%22%20r%3D%225.6%22%20fill%3D%22none%22%20stroke%3D%22%23111%22%20stroke-width%3D%222.2%22/%3E%3Ccircle%20cx%3D%2216%22%20cy%3D%2216%22%20r%3D%222.6%22%20fill%3D%22%23111%22/%3E%3C/svg%3E") 16 16,auto}
+  a,button,[role=button],label,select,.istart,.iback,.inext,.iclose,.iprac,#main .icon,.law,.bar .ft,.law.soon{cursor:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20width%3D%2232%22%20height%3D%2232%22%20viewBox%3D%220%200%2032%2032%22%3E%3Cpath%20d%3D%22M2%2016%20Q16%203%2030%2016%20Q16%2029%202%2016Z%22%20fill%3D%22%23f2f2f2%22%20stroke%3D%22%23111%22%20stroke-width%3D%223%22%20stroke-linejoin%3D%22round%22/%3E%3Ccircle%20cx%3D%2216%22%20cy%3D%2216%22%20r%3D%225.6%22%20fill%3D%22none%22%20stroke%3D%22%23111%22%20stroke-width%3D%222.2%22/%3E%3Ccircle%20cx%3D%2216%22%20cy%3D%2216%22%20r%3D%222.6%22%20fill%3D%22%23111%22/%3E%3C/svg%3E") 16 16,pointer}
+  input[type=text],.iname{cursor:text}
+  .istart:disabled{cursor:not-allowed}
 </style>
 </head>
 <body>
@@ -1733,9 +1738,9 @@ const Attn=(function(){
     } else if(shownX!=null){
       const X=sx(shownX);
       // 눈동자 커서
-      { const ew=74, eh=ew*.39; c.save(); c.beginPath(); c.moveTo(X-ew/2,curY); c.quadraticCurveTo(X,curY-eh*1.55,X+ew/2,curY); c.quadraticCurveTo(X,curY+eh*1.55,X-ew/2,curY); c.closePath();
-        c.fillStyle='#e6e6e6'; c.fill(); c.lineWidth=3; c.strokeStyle='#ffffff'; c.stroke(); c.clip();
-        c.strokeStyle='#141414'; c.lineWidth=3; c.beginPath(); c.arc(X,curY,eh*.62,0,Math.PI*2); c.stroke(); c.fillStyle='#141414'; c.beginPath(); c.arc(X,curY,eh*.3,0,Math.PI*2); c.fill(); c.restore(); }   // 눈 모양 커서
+      c.fillStyle='rgba(255,255,255,.08)'; c.beginPath(); c.arc(X,curY,30,0,Math.PI*2); c.fill();
+      c.strokeStyle='#ffffff'; c.lineWidth=2; c.beginPath(); c.arc(X,curY,30,0,Math.PI*2); c.stroke();
+      c.beginPath(); c.arc(X,curY,5,0,Math.PI*2); c.fillStyle='#ffffff'; c.fill();
     }
     // 안내
     if(phase==='level'){
