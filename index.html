@@ -1227,10 +1227,11 @@ const Luck=(function(){
     // 세워 둔 눈금 실린더 — 아래 칸부터 1판 … 위 칸 8판
     // 눕혀 둔 눈금 실린더 — 왼쪽 칸부터 1판 … 오른쪽 8판 (아래 기록 칸과 정렬)
     if(!SHOW_GRAPH){ T0=W*.12; TDX=W*.76/N; }   // 그래프 없으면 실린더를 화면 안쪽으로
-    baseY=H-30; BR=clamp(TDX*.3,20,44); CW=BR*2+26; fy=baseY-150; yT=fy-CW;   // yT~fy = 실린더 위·아래 벽
+    baseY=H-30; BR=Math.min(clamp(TDX*.3,20,44),H*.84/N*.38); CW=BR*2+26; fy=baseY-150; yT=fy-CW;   // yT~fy = 실린더 위·아래 벽
     hx=cx; handY=yT-190; chantY=handY+142;   // 글씨는 손 아래
   }
-  const slot=k=>[T0+(k+.5)*TDX, (yT+fy)/2+2];
+  const VX=()=>W-82, VT=()=>H*.07, VH=()=>H*.84;
+  const slot=k=>[VX(), VT()+18+(k+.5)*((VH()-26)/N)];   // 처음부터 오른쪽 가장자리 세로 줄 (1번 위)
   const colPos=k=>[W-60, H*.1+(k+.5)*(H*.84/N)], colR=()=>Math.min(BR,H*.84/N*.34);
   let colStart=0;
 
@@ -1243,7 +1244,7 @@ const Luck=(function(){
     balls=[0,1,2,3,4,5,6,7].map(i=>({home:i,to:perm[i],ng:i>=4,shown:true,revT:0,ph:Math.random()*6}));
   }
   const posOf=b=>{ const m=sm((dis-.3)/.7), a=slot(b.home), z=slot(b.to);
-    return [a[0]+(z[0]-a[0])*m, a[1]-Math.sin(m*Math.PI)*BR*.35*(b.home%2?1:-1)]; };
+    return [a[0]-Math.sin(m*Math.PI)*BR*.32*(b.home%2?1:-1), a[1]+(z[1]-a[1])*m]; };   // 세로 줄 안에서 섞임
 
   /* ---- 웹캠: 눈동자 좌우 (홍채 위치 + 표정 값) ---- */
   const cam={on:false,stream:null,fl:null,busy:false,lm:null,lastDet:0,dir:0,f:0,base:0};
@@ -1367,7 +1368,7 @@ const Luck=(function(){
   }
   function lamp(x,y,on){
     // 불꽃만 — 통 없이 실린더 아래 눈금 밑에 떠 있음 (조금 크게)
-    c.save(); const fb=fy+150; c.translate(x,fb); c.scale(2.6,2.6); c.translate(-x,-fb); y=fb+64;
+    c.save(); const fb=y; c.translate(x,fb); c.scale(1.6,1.6); c.translate(-x,-fb); y=fb+64;
     if(on>.02){ const t=performance.now()/420, lean=Math.sin(t)*8*on, h=40*on;
       c.fillStyle=C.ink; c.globalAlpha=on; c.beginPath(); c.moveTo(x,y-64);
       c.bezierCurveTo(x-12,y-72,x-8+lean*.5,y-64-h*.7,x+lean,y-64-h); c.bezierCurveTo(x+10+lean*.5,y-64-h*.6,x+12,y-72,x,y-64); c.fill();
@@ -1380,40 +1381,54 @@ const Luck=(function(){
     bigEyes(c,eyesCv,cx,H*.3,W,H,H*.56);
     const hidden=balls.filter(b=>!b.shown).length, X0=T0-BR*.9, X1=T0+N*TDX+BR*.9, top=yT, bot=fy, my=(top+bot)/2;
     const early=phase==='show'||phase==='heat'; if(early) colStart=0; else if(!colStart) colStart=now;
-    const E=early?0:sm(clamp((now-colStart)/900,0,1)), P=k=>{ const a=slot(k), b=colPos(k); return [a[0]+(b[0]-a[0])*E, a[1]+(b[1]-a[1])*E]; }, RR=BR+(colR()-BR)*E;
-    const HY=handY+((H*.68)-handY)*E, CY=HY+150;   // 실린더가 빠지면 손과 글씨는 화면 가운데 아래로
-    lamp(cx,baseY,lampOn);
+    const OUT=1, INK=k=>1, E=1, RR=BR, F=0;   // 전환 없음 — 공은 처음부터 오른쪽 세로 줄에서 녹는다   // 줄은 그 자리에서 작아지며 사라지고, 오른쪽 세로 줄이 위에서부터 하나씩 나타남
+    const P=k=>slot(k), HA=1;
+    const HY=H*.73, CY=HY+148;   // 실린더가 빠진 뒤 손과 글씨는 화면 가운데 아래
+    lamp(VX(),VT()+VH()+40,lampOn);
     if(phase!=='end' && now-trT>33 && cam.lm){ trace.push([now,(cam.f||0)-(cam.base||0),(phase==='chant'||phase==='reveal')?(phase==='reveal'?hist.length-1:hist.length):-1,hist.length+(phase==='chant'?Math.min(1,(now-t0)/(2*BEAT+READ)):phase==='reveal'?0:0)]); trT=now; }
     live('luck',`ROUND- ${hist.length} / ${N}\nLUCK-  ${HALF-pool.ok} / ${HALF}\nBAD-   ${HALF-pool.ng} / ${HALF}\nGAZE-  ${(cam.f||0).toFixed(3)}\nDIR-   ${cam.dir<0?'←':cam.dir>0?'→':'·'}\nHEAT-  ${(lampOn*100|0)}%\nPHASE- ${String(phase).toUpperCase()}`);
     // 액체
-    c.save(); c.globalAlpha=1-E; if(E<1){
+    c.save(); c.globalAlpha=F; if(F>0){
     c.fillStyle=C.bg; c.fillRect(X0,top,X1-X0,bot-top);
     c.fillStyle=C.liquid; c.fillRect(X0+6,top+8,X1-X0-12,bot-top-10);
     line(X0+8,top+8,X1-14,top+8,C.ink,1,[6,5]);
     const inkAmt=phase==='show'?0:phase==='heat'?dis:hidden/N;
     if(inkAmt>0){ for(let k=0;k<70;k++){ const x=X0+10+((k*53+now/(40+k%7))%(X1-X0-24)), y=top+12+((k*37+now/(70+k%5))%Math.max(10,bot-top-18));
-      c.globalAlpha=inkAmt*(.22+.12*Math.sin(now/400+k)); c.fillStyle=C.ink; c.fillRect(x,y,1.6,1.6); } c.globalAlpha=1; }
+      c.globalAlpha=F*inkAmt*(.22+.12*Math.sin(now/400+k)); c.fillStyle=C.ink; c.fillRect(x,y,1.6,1.6); } c.globalAlpha=F; }
     // 눈금 — 칸마다 큰 눈금(앞쪽 반 타원) + 숫자, 사이에 작은 눈금 4개 (아래 벽)
     for(let k=0;k<N;k++){ const x=slot(k)[0];
       line(x,bot-2,x,bot-16,C.ink,1.2);
       txt(String(k+1),x,bot+14,"400 13px "+EN,C.ink);
       for(let q=1;q<5;q++){ const xx=x+TDX*q/5; if(xx<X1-10) line(xx,bot-2,xx,bot-(q===2?14:9),C.ink,1); } }
-    if(phase==='show'||(phase==='heat'&&dis<.4)){ c.globalAlpha=phase==='show'?1:1-dis/.4; line(tx(4),top+10,tx(4),bot-4,C.sub,1.2,[3,4]); c.globalAlpha=1; }
+    if(phase==='show'||(phase==='heat'&&dis<.4)){ c.globalAlpha=phase==='show'?1:1-dis/.4; line(tx(4),top+10,tx(4),bot-4,C.sub,1.2,[3,4]); c.globalAlpha=F; }
     } c.restore();
+    // 세워 둔 실린더 — 액체와 녹은 잉크
+    const vx0=VX()-BR-14, vx1=VX()+BR+14, vt=VT(), vb=VT()+VH();
+    c.fillStyle=C.liquid; c.fillRect(vx0+5,vt+14,vx1-vx0-10,vb-vt-19);
+    line(vx0+6,vt+14,vx1-6,vt+14,C.ink,1,[6,5]);
+    { const amt=phase==='show'?0:phase==='heat'?dis:hidden/N; if(amt>0){ for(let k=0;k<60;k++){ const x=vx0+8+((k*37+now/(70+k%5))%Math.max(10,vx1-vx0-16)), y=vt+18+((k*53+now/(40+k%7))%(vb-vt-26));
+      c.globalAlpha=amt*(.22+.12*Math.sin(now/400+k)); c.fillStyle=C.ink; c.fillRect(x,y,1.6,1.6); } c.globalAlpha=1; } }
     // 공
     for(const b of balls){
+      if(false){ const [rx,ry]=slot(b.home); c.save(); c.globalAlpha=1-OUT; ball(rx,ry,BR*(1-OUT*.7),b.ng,0); c.restore(); }   // 섞인 자리에서 사라짐
+      const ik=early?1:INK(b.home); if(ik<=0) continue;
       let [x,y]=early?posOf(b):P(b.home);
       x+=Math.sin(now/600+b.ph)*1; y+=Math.cos(now/700+b.ph)*1;
       let ink=0;
       if(phase==='show') ink=1; else if(phase==='heat') ink=1-sm(dis/.7);
       else if(b.shown) ink=sm(clamp((now-b.revT)/1100,0,1));
-      if(b===cur){ const u=clamp((now-b.revT)/500,0,1); c.strokeStyle=C.ink; c.lineWidth=1.4; c.setLineDash([4,4]); c.beginPath(); c.arc(x,y,RR+6+4*(1-u),0,Math.PI*2); c.stroke(); c.setLineDash([]); }
-      ball(x,y,RR,b.ng,ink);
-      if(E>0){ c.globalAlpha=E; txt(String(b.home+1),x-RR-16,y,"400 13px "+EN,C.sub); c.globalAlpha=1; }
+      const rr=BR;
+      if(b===cur){ const u=clamp((now-b.revT)/500,0,1); c.strokeStyle=C.ink; c.lineWidth=1.4; c.setLineDash([4,4]); c.beginPath(); c.arc(x,y,rr+6+4*(1-u),0,Math.PI*2); c.stroke(); c.setLineDash([]); }
+      c.save(); c.globalAlpha=early?1:ik; ball(x,y,rr,b.ng,ink); c.restore();
+      { const [nx,ny]=slot(b.home); txt(String(b.home+1),nx-rr-36,ny,"400 13px "+EN,C.sub); }
     }
-    if((phase==='dissolved'||phase==='chant') && hist.length<N){ const [x,y]=P(hist.length); c.strokeStyle=C.ink; c.lineWidth=1.2; c.setLineDash([2,5]); c.beginPath(); c.arc(x,y,RR+7,0,Math.PI*2); c.stroke(); c.setLineDash([]); }
+    if((phase==='dissolved'||phase==='chant') && hist.length<N && E>=1){ const [x,y]=P(hist.length); c.strokeStyle=C.ink; c.lineWidth=1.2; c.setLineDash([2,5]); c.beginPath(); c.arc(x,y,RR+7,0,Math.PI*2); c.stroke(); c.setLineDash([]); }
+    { c.strokeStyle=C.ink; c.lineWidth=2; c.beginPath();   // 위는 열린 입구, 아래는 둥근 바닥
+      c.moveTo(vx0-6,vt); c.lineTo(vx0,vt+6); c.lineTo(vx0,vb-10); c.quadraticCurveTo(vx0,vb,vx0+10,vb); c.lineTo(vx1-10,vb); c.quadraticCurveTo(vx1,vb,vx1,vb-10); c.lineTo(vx1,vt+6); c.lineTo(vx1+6,vt); c.stroke();
+      line(vx1-6,vt+10,vx1-6,vb-6,C.ink,1.2);
+      for(let k=0;k<N;k++){ const y=slot(k)[1]; line(vx0,y,vx0+12,y,C.ink,1.2); for(let q=1;q<5;q++){ const yy=y+(VH()-26)/N*q/5; if(yy<vb-6) line(vx0,yy,vx0+(q===2?10:6),yy,C.ink,1); } } }
     // 실린더 외곽 — 왼쪽 막힌 바닥, 오른쪽 입구(주둥이), 받침 없이
-    if(E<1){ c.save(); c.globalAlpha=1-E; c.strokeStyle=C.ink; c.lineWidth=2; c.beginPath();
+    if(F>0){ c.save(); c.globalAlpha=F; c.strokeStyle=C.ink; c.lineWidth=2; c.beginPath();
     c.moveTo(X1-4,top); c.lineTo(X0+8,top); c.quadraticCurveTo(X0,top,X0,top+8); c.lineTo(X0,bot-8); c.quadraticCurveTo(X0,bot,X0+8,bot); c.lineTo(X1-4,bot); c.stroke();
     line(X0+6,top+4,X0+6,bot-4,C.ink,1.2); c.restore(); }
     // 받침 두 개
@@ -1421,7 +1436,7 @@ const Luck=(function(){
     if(phase==='chant'){ const s=['참','참','참!'].slice(0,beatN).join('  ');
       c.save(); c.font="700 34px "+KRB; c.textAlign='center'; c.textBaseline='middle'; c.lineJoin='round'; c.lineWidth=7; c.strokeStyle='#0c0c0c'; c.strokeText(s,hx,CY); c.fillStyle='#e6e6e6'; c.fillText(s,hx,CY); c.restore(); hand(hx,HY,0,1+.06*Math.sin((now-t0)/BEAT*Math.PI*2)); }
     else if(phase==='reveal') hand(hx,HY,handDir,1.1);
-    else if(phase==='dissolved') hand(hx,HY,0,1);
+    else hand(hx,HY,0,1);   // 처음부터 손이 있음
     if(msg && now-msg.t<1600 && phase!=='chant'){ c.globalAlpha=clamp(1.6-(now-msg.t)/1000,0,1);
       txt(msg.s,hx,CY,"28px "+KRB,msg.s.includes('틀림')?C.ng:C.ink); c.globalAlpha=1; }
     if(phase==='heat') txt('불이 켜졌다 — 운이 녹는 중…',hx,CY,"16px "+KRM,C.sub);
