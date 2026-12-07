@@ -1530,7 +1530,7 @@ const Attn=(function(){
   const C={ink:'#c2c2c2', sub:'#777777', grid:'#333333', dim:'#555555', bg:'#141414', water:'#6f6f6f', surf:'#d0d0d0'};
   const EN="'Lexend Mega',sans-serif", KRM="'NYJGothicM','Noto Sans KR',sans-serif", KRB="'NYJGothicB','Noto Sans KR',sans-serif";
   const names=[...document.querySelectorAll('#introA .iname')], ARMS=names.map(n=>n.value), TONE=['#c8c8c8','#8a8a8a','#4f4f4f'];
-  const LEVEL_MS=6500, BASE=.42, TOTAL=BASE*3, RATE=.11, MINH=.04, MAXH=.96, HIST=30, LEVEL_EPS=.075;   // 얼추 맞으면 수평으로 인정
+  const LEVEL_MS=6500, BASE=.42, TOTAL=BASE*3, RATE=.11, MINH=.04, MAXH=.96, HIST=30, LEVEL_EPS=.055;   // 얼추 맞으면 수평으로 인정
   const clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
   let W=0,H=0,cx=0,py=40,stripTop=0,T0=52,TDX=0,VW=900,AW=90,yT=0,yB=0,PH=40,AX=[0,0,0],eyeY=0,curY=0;
 
@@ -1657,13 +1657,13 @@ const Attn=(function(){
     if(phase==='play'){
       // 바라보는 관으로 나머지 두 관의 물이 흘러듦 — 합은 그대로
       if(focus>=0){ const give=[0,1,2].filter(i=>i!==focus && h[i]>MINH);
-        const tl=Math.max(...h)-Math.min(...h), slow=tl<.2?.45+.55*tl/.2:1;   // 수평 근처에선 천천히 — 맞추기 쉽게
+        const tl=Math.max(...h)-Math.min(...h), slow=tl<.2?.65+.35*tl/.2:1;   // 수평 근처에선 천천히 — 맞추기 쉽게
         let want=Math.min(RATE*slow*dt/1000, MAXH-h[focus]);
         if(give.length && want>0){ const each=want/give.length; let got=0;
           for(const i of give){ const d=Math.min(each,h[i]-MINH); h[i]-=d; got+=d; }
           h[focus]+=got; moved+=got*2; } }
       const tilt=Math.max(...h)-Math.min(...h);
-      if(tilt<LEVEL_EPS){ if(!levelT) levelT=now; else if(now-levelT>450){ phase='level'; t0=now; took=Math.round((now-playT)/1000); rounds++; for(let i=0;i<3;i++) h[i]=BASE; Snd.level(); } } else levelT=0;
+      if(tilt<LEVEL_EPS){ if(!levelT) levelT=now; else if(now-levelT>650){ phase='level'; t0=now; took=Math.round((now-playT)/1000); rounds++; for(let i=0;i<3;i++) h[i]=BASE; Snd.level(); } } else levelT=0;
     }
     else if(phase==='level'){ if(!window.__ret) window.__ret=setTimeout(()=>{ window.__ret=0; if(location.hash==='#attention') goMain(); },4600); if(now-t0>4600) goMain(); }   // 수평이 되면 끝 — 다시 쏠리지 않음 (클릭으로 다시 하기)
     else if(phase==='spill'){ const k=Math.min(1,dt/500); for(let i=0;i<3;i++){ const d=(target[i]-h[i])*k; h[i]+=d; moved+=Math.abs(d); }
